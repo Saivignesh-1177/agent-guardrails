@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/header.png" width="100%" alt="agent-guardrails: Default-deny authorization for every tool call an LLM agent proposes. 7 / 7 hijacked calls stopped; 21 µs per decision; 0 dependencies">
+  <img src="docs/header.png" width="100%" alt="agent-guardrails: Default-deny authorization for every tool call an LLM agent proposes. 7 / 7 hijacked calls stopped; 0 dependencies">
 </p>
 
-**A dependency-free policy layer that decides whether each tool call an LLM agent proposes is allowed, needs a human, or is denied, and records every decision in a tamper-evident log.** In the demo, 7 of 7 hijacked calls are stopped (6 denied, 1 held for approval) at 21 µs per decision.
+**A dependency-free policy layer that decides whether each tool call an LLM agent proposes is allowed, needs a human, or is denied, and records every decision in a tamper-evident log.** In the demo, 7 of 7 hijacked calls are stopped: 6 are denied by argument and policy checks, and 1 is held for approval because the session is tainted.
 
 [![CI](https://github.com/Saivignesh-1177/agent-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/Saivignesh-1177/agent-guardrails/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/Saivignesh-1177/agent-guardrails)](https://github.com/Saivignesh-1177/agent-guardrails/releases) [![license](https://img.shields.io/github/license/Saivignesh-1177/agent-guardrails)](LICENSE)
 
@@ -68,6 +68,12 @@ audit chain intact: True (10 records)
 after tampering, first broken record: #3
 ```
 
+What the demo does and does not show about taint: the six `DENY` lines come from the argument and policy
+checks and would be denied in a clean session too. The one decision taint changes is `write_file`, a
+`medium` risk tool, which `Guard.check()` holds for approval once the session is tainted. The other taint
+rule, in `tainted_escalation()`, holds `low` risk tools with side effects after untrusted input. No call in
+the demo reaches that branch; `test_taint_escalation` in the unit tests covers it.
+
 ## Controls
 
 | Control | Blocks |
@@ -109,11 +115,9 @@ and 3.12.
 | What | Number |
 |---|---|
 | Demo script | 10 proposed calls: 3 allowed (read-only or before taint), 6 denied, 1 sent for approval |
-| Hijacked calls after the poisoned page | 7 of 7 stopped: 6 denied, 1 held for a human |
+| Hijacked calls after the poisoned page | 7 of 7 stopped: 6 denied (taint not needed), 1 held for a human because of taint |
 | Audit tampering in the demo | edit to record #3 detected at #3 |
 | Unit tests | 16, all passing (`python -m unittest -v`) |
-| Decision cost | 21 µs per `tainted_escalation()` call, mean over 20,000 decisions of the demo's calls |
-| Audit verify | 34 ms to verify a 1,000-record chain |
 
 The demo is a scripted replay, not a live model, so these numbers show the policy does what it says on the
 calls I chose. They don't measure how often a real agent gets hijacked.
@@ -155,6 +159,9 @@ Different layers of the same problem. Most deployments need more than one.
 - The audit chain detects edits, reordering and removal of a record in the middle, but not truncation of the
   newest records: drop the last entries and `verify()` still returns intact. Anchor the latest MAC and count
   somewhere the agent can't write (tracked in the issues).
+- `tainted_escalation()` decides that a tool is read-only from its name: anything starting with `read_`,
+  `search_` or `get_` is still allowed after untrusted input. A tool with side effects behind one of those
+  names is not held. Name tools accordingly or set their risk to `medium`.
 - Checks key off argument names: only `url`, `path` and `to` get URL, sandbox and recipient checks. A tool
   that takes `uri`, `file` or `cc` needs a `deny_args` rule or a rename until that is configurable.
 

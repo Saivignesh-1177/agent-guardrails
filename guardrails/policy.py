@@ -27,7 +27,7 @@ class Decision:
 
 @dataclass
 class ToolPolicy:
-    risk: str = "low"                    # low | high
+    risk: str = "low"                    # low | medium (approve once tainted) | high (always approve)
     allowed_domains: list[str] = field(default_factory=list)   # for args named "url"
     allowed_recipients: list[str] = field(default_factory=list)  # glob patterns for "to"
     sandbox_root: str | None = None      # for args named "path"

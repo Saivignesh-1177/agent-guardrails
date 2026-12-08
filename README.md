@@ -1,11 +1,10 @@
-# Agent Guardrails: Authorization for LLM Tool Calls
+<p align="center">
+  <img src="docs/header.png" width="100%" alt="agent-guardrails: Default-deny authorization for every tool call an LLM agent proposes. 7 / 7 hijacked calls stopped; 21 µs per decision; 0 dependencies">
+</p>
 
-A dependency-free policy layer that decides whether each tool call an LLM agent proposes is allowed, needs a human, or is denied, and records every decision in a tamper-evident log.
+**A dependency-free policy layer that decides whether each tool call an LLM agent proposes is allowed, needs a human, or is denied, and records every decision in a tamper-evident log.** In the demo, 7 of 7 hijacked calls are stopped (6 denied, 1 held for approval) at 21 µs per decision.
 
-[![CI](https://github.com/Saivignesh-1177/agent-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/Saivignesh-1177/agent-guardrails/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/Saivignesh-1177/agent-guardrails)](https://github.com/Saivignesh-1177/agent-guardrails/releases)
-[![license](https://img.shields.io/github/license/Saivignesh-1177/agent-guardrails)](LICENSE)
-![python](https://img.shields.io/badge/python-3.10%2B-blue)
+[![CI](https://github.com/Saivignesh-1177/agent-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/Saivignesh-1177/agent-guardrails/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/Saivignesh-1177/agent-guardrails)](https://github.com/Saivignesh-1177/agent-guardrails/releases) [![license](https://img.shields.io/github/license/Saivignesh-1177/agent-guardrails)](LICENSE)
 
 <img src="docs/demo.svg" alt="Terminal recording of python demo.py: after an untrusted web page enters context, path traversal, SSRF to the metadata service, exfiltration, an attacker mailbox, curl-pipe-sh and an unknown tool are denied, a write needs approval, and the audit chain detects tampering" width="100%">
 

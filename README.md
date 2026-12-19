@@ -107,6 +107,16 @@ python demo.py
 python -m unittest -v      # 16 tests: SSRF variants, traversal variants, look-alikes, rate window, audit forgery
 ```
 
+Load the same demo policy from JSON instead of constructing it in Python:
+
+```python
+from guardrails import Guard
+
+guard = Guard.from_json("examples/policy.json")
+```
+
+The file maps tool names to `ToolPolicy` fields; omitted fields use their existing defaults. Unknown fields, duplicate keys and invalid field types are errors. `risk` accepts `low`, `medium` or `high`; allowlists are string arrays, `sandbox_root` is a string or `null`, `max_calls_per_minute` is a nonnegative integer, and `deny_args` maps argument names to string arrays. An empty object denies every tool. Loading JSON does not sign or authenticate the policy file.
+
 ## Results
 
 Measured on 2026-12-07, Python 3.13.2, Windows 11 laptop. CI runs the tests and the demo on Python 3.10

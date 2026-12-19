@@ -11,10 +11,12 @@ Decisions:
 """
 import fnmatch
 import ipaddress
+import json
 import posixpath
 import time
 from collections import defaultdict, deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
+from pathlib import Path
 from urllib.parse import urlsplit
 
 
@@ -33,6 +35,52 @@ class ToolPolicy:
     sandbox_root: str | None = None      # for args named "path"
     max_calls_per_minute: int = 30
     deny_args: dict[str, list[str]] = field(default_factory=dict)  # arg -> forbidden substrings
+
+
+def _unique_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate policy key: {key}")
+        result[key] = value
+    return result
+
+
+def _string_list(value) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) and item for item in value)
+
+
+def _load_policy(path: str | Path) -> dict[str, ToolPolicy]:
+    with Path(path).open(encoding="utf-8") as fh:
+        raw = json.load(fh, object_pairs_hook=_unique_pairs)
+    if not isinstance(raw, dict):
+        raise ValueError("policy must be an object keyed by tool name")
+    allowed = {item.name for item in fields(ToolPolicy)}
+    policies = {}
+    for tool, spec in raw.items():
+        if not tool.strip() or not isinstance(spec, dict):
+            raise ValueError("each tool must have a nonempty name and a policy object")
+        unknown = set(spec) - allowed
+        if unknown:
+            raise ValueError(f"unknown policy fields for {tool}: {', '.join(sorted(unknown))}")
+        if spec.get("risk", "low") not in ("low", "medium", "high"):
+            raise ValueError(f"risk for {tool} must be low, medium or high")
+        for key in ("allowed_domains", "allowed_recipients"):
+            if key in spec and not _string_list(spec[key]):
+                raise ValueError(f"{key} for {tool} must be a list of nonempty strings")
+        root = spec.get("sandbox_root")
+        if root is not None and (not isinstance(root, str) or not root):
+            raise ValueError(f"sandbox_root for {tool} must be a nonempty string or null")
+        limit = spec.get("max_calls_per_minute", 30)
+        if type(limit) is not int or limit < 0:
+            raise ValueError(f"max_calls_per_minute for {tool} must be a nonnegative integer")
+        deny = spec.get("deny_args", {})
+        if not isinstance(deny, dict) or any(
+            not key or not _string_list(value) for key, value in deny.items()
+        ):
+            raise ValueError(f"deny_args for {tool} must map argument names to string lists")
+        policies[tool] = ToolPolicy(**spec)
+    return policies
 
 
 class Session:
@@ -82,6 +130,11 @@ class Guard:
     def __init__(self, policies: dict[str, ToolPolicy], clock=time.monotonic) -> None:
         self.policies = policies
         self.clock = clock
+
+    @classmethod
+    def from_json(cls, path: str | Path, clock=time.monotonic) -> "Guard":
+        """Load tool policies, rejecting unknown fields, invalid values and duplicate keys."""
+        return cls(_load_policy(path), clock=clock)
 
     def check(self, session: Session, tool: str, args: dict) -> Decision:
         pol = self.policies.get(tool)

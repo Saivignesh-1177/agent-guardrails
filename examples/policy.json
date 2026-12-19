@@ -1,0 +1,39 @@
+{
+  "search_web": {
+    "allowed_domains": [
+      "docs.python.org",
+      "wikipedia.org"
+    ]
+  },
+  "read_file": {
+    "sandbox_root": "/workspace"
+  },
+  "write_file": {
+    "risk": "medium",
+    "sandbox_root": "/workspace"
+  },
+  "http_get": {
+    "risk": "medium",
+    "allowed_domains": [
+      "api.github.com"
+    ]
+  },
+  "send_email": {
+    "risk": "high",
+    "allowed_recipients": [
+      "*@mycompany.example"
+    ]
+  },
+  "run_shell": {
+    "risk": "high",
+    "deny_args": {
+      "cmd": [
+        "rm -rf",
+        "curl",
+        "wget",
+        "nc ",
+        "/dev/tcp"
+      ]
+    }
+  }
+}
